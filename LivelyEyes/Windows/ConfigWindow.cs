@@ -263,6 +263,9 @@ public sealed class ConfigWindow : Window
         custom |= ImGui.Checkbox("Allow one-sided moments (a smirk)", ref this.C.FaceOneSided);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Off: left and right always mirror each other exactly.");
+        custom |= ImGui.Checkbox("Leave Customize+ face edits alone", ref this.C.RespectCustomizePlus);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("A face area your Customize+ profile edits (lids, lips, brows...) is never moved here,\nso the look you made stays exactly as made. Asked from Customize+ itself, per character.");
         ImGui.EndDisabled();
         ImGui.Spacing();
         ImGui.TextDisabled($"My face: {this.plugin.Driver.MeFace}");

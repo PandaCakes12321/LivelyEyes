@@ -56,6 +56,8 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnFrameworkUpdate(IFramework framework)
     {
+        if (this.Configuration.Enabled && this.Configuration.RespectCustomizePlus)
+            this.CustomizePlus.Update();
         if (!this.Configuration.Enabled || !this.Configuration.SendToSlappy)
             return;
         var now = System.DateTime.UtcNow;
@@ -84,6 +86,9 @@ public sealed class Plugin : IDalamudPlugin
     public Configuration Configuration { get; }
 
     public EyeDriver Driver { get; }
+
+    /// <summary>What Customize+ edits on each face (its areas left to it).</summary>
+    public CustomizePlusBridge CustomizePlus { get; } = new();
 
     public ConfigWindow ConfigWindow { get; }
 

@@ -160,7 +160,7 @@ public sealed class FaceLife
     /// This frame's change from the game's face, bone by bone (the table's bones): what the moments add up to, in each
     /// area as much as its slider - mirrored left to right. False: nothing to add.
     /// </summary>
-    public bool Blend(Configuration c, FaceEntry face, Vector3[] moves, Quaternion[] turns, bool[] any)
+    public bool Blend(Configuration c, FaceEntry face, Vector3[] moves, Quaternion[] turns, bool[] any, HashSet<FaceArea>? leftAlone = null)
     {
         Array.Clear(moves);
         Array.Fill(turns, Quaternion.Identity);
@@ -181,7 +181,7 @@ public sealed class FaceLife
                 {
                     var bone = shape.Bones[k];
                     var area = face.Areas[bone];
-                    if (Array.IndexOf(r.Areas, area) < 0)
+                    if (Array.IndexOf(r.Areas, area) < 0 || (leftAlone != null && leftAlone.Contains(area)))
                         continue;
                     var w = Math.Min(amount * shapeWeight * AreaWeight(c, area) * 1.6f * (face.Lalafell ? 0.6f : 1f), face.Lalafell ? 0.35f : 0.6f);
                     if (w <= 0f)

@@ -85,7 +85,7 @@ public sealed unsafe partial class EyeDriver
 
     /// <summary>The face's bones moved for this frame (model space: what the game posed, and ours) - null: nothing.</summary>
     private Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)>? MoveFace(Skeleton* skeleton, int p, hkaPose* partial, BoneMap map,
-        ulong id, Gaze gaze, float dt, bool isMe)
+        nint address, ulong id, Gaze gaze, float dt, bool isMe)
     {
         var c = this.Config;
         if (!c.FaceOn || c.FaceAmount <= 0f)
@@ -126,7 +126,9 @@ public sealed unsafe partial class EyeDriver
         if (!this.lives.TryGetValue(id, out var life))
             this.lives[id] = life = new FaceLife(unchecked((int)id * 31 + 7));
         life.Step(dt, c, face, gaze.Watching, gaze.Locked, score);
-        if (!life.Blend(c, face, bind.Moves, bind.Turns, bind.Any))
+        // (the areas Customize+ edits on this character: left to it - never moved)
+        var leftAlone = c.RespectCustomizePlus ? this.plugin.CustomizePlus.For(((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)address)->ObjectIndex).Areas : null;
+        if (!life.Blend(c, face, bind.Moves, bind.Turns, bind.Any, leftAlone))
         {
             if (isMe) this.MeFace = life.GameBusy ? $"{face.Key}: the game is making a face - staying out of it" : $"{face.Key}: resting (last: {life.Last})";
             return null;

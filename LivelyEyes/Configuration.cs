@@ -115,6 +115,8 @@ public sealed class Configuration : IPluginConfiguration
     public float FaceNose = 0.15f;
     /// <summary>Allow one-sided moments (a smirk). Off: left and right always mirror each other.</summary>
     public bool FaceOneSided;
+    /// <summary>Face areas Customize+ edits on a character are never moved (its look stays as made).</summary>
+    public bool RespectCustomizePlus = true;
 
     /// <summary>The style buttons: 0 subtle, 1 natural, 2 lively. Only the movement settings change.</summary>
     public void ApplyStyle(int style)
