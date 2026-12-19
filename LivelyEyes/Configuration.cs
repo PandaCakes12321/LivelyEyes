@@ -102,6 +102,20 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Pause while in combat.</summary>
     public bool PauseInCombat = true;
 
+    // The living face: small moments made of the face's own expressions (FaceLife).
+    public bool FaceOn = true;
+    /// <summary>How alive the face is overall (0 nothing - 1 very): how big and how often.</summary>
+    public float FaceAmount = 0.35f;
+    /// <summary>Each area's own amount (0 nothing - 1 very active).</summary>
+    public float FaceLids = 0.5f;
+    public float FaceBrows = 0.5f;
+    public float FaceMouth = 0.5f;
+    public float FaceCheeks = 0.4f;
+    public float FaceJaw = 0.3f;
+    public float FaceNose = 0.15f;
+    /// <summary>Allow one-sided moments (a smirk). Off: left and right always mirror each other.</summary>
+    public bool FaceOneSided;
+
     /// <summary>The style buttons: 0 subtle, 1 natural, 2 lively. Only the movement settings change.</summary>
     public void ApplyStyle(int style)
     {
@@ -120,18 +134,21 @@ public sealed class Configuration : IPluginConfiguration
                 this.Smoothness = 0.75f; this.TrackRange = 10f; this.TrackChance = 0.7f;
                 this.TrackHoldMin = 2f; this.TrackHoldMax = 4f; this.TrackCooldown = 10f; this.TrackRest = 2f;
                 this.HeadShare = 0.5f; this.HeadMaxSide = 15f; this.HeadMaxUpDown = 6f; this.HeadSpeed = 0.7f; this.HeadWithGlances = false;
+                this.FaceAmount = 0.35f;
                 break;
             case 1: // natural
                 this.Amount = 1f; this.Busyness = 1f; this.GlanceChance = 0.12f; this.MaxSide = 24f; this.MaxUpDown = 12f;
                 this.Smoothness = 0.55f; this.TrackRange = 12f; this.TrackChance = 0.85f;
                 this.TrackHoldMin = 1.5f; this.TrackHoldMax = 3.5f; this.TrackCooldown = 7f; this.TrackRest = 1.2f;
                 this.HeadShare = 0.65f; this.HeadMaxSide = 20f; this.HeadMaxUpDown = 8f; this.HeadSpeed = 0.9f; this.HeadWithGlances = true;
+                this.FaceAmount = 0.55f;
                 break;
             default: // lively: curious, looks around a lot
                 this.Amount = 1.25f; this.Busyness = 1.4f; this.GlanceChance = 0.25f; this.MaxSide = 30f; this.MaxUpDown = 15f;
                 this.Smoothness = 0.35f; this.TrackRange = 16f; this.TrackChance = 0.95f;
                 this.TrackHoldMin = 1f; this.TrackHoldMax = 3f; this.TrackCooldown = 5f; this.TrackRest = 0.6f;
                 this.HeadShare = 0.8f; this.HeadMaxSide = 26f; this.HeadMaxUpDown = 10f; this.HeadSpeed = 1.2f; this.HeadWithGlances = true;
+                this.FaceAmount = 0.8f;
                 break;
         }
     }
@@ -170,6 +187,13 @@ public sealed class Configuration : IPluginConfiguration
         this.HeadMaxSide = Math.Clamp(this.HeadMaxSide, 0f, 60f);
         this.HeadMaxUpDown = Math.Clamp(this.HeadMaxUpDown, 0f, 30f);
         this.HeadSpeed = Math.Clamp(this.HeadSpeed, 0.2f, 4f);
+        this.FaceAmount = Math.Clamp(this.FaceAmount, 0f, 1f);
+        this.FaceLids = Math.Clamp(this.FaceLids, 0f, 1f);
+        this.FaceBrows = Math.Clamp(this.FaceBrows, 0f, 1f);
+        this.FaceMouth = Math.Clamp(this.FaceMouth, 0f, 1f);
+        this.FaceCheeks = Math.Clamp(this.FaceCheeks, 0f, 1f);
+        this.FaceJaw = Math.Clamp(this.FaceJaw, 0f, 1f);
+        this.FaceNose = Math.Clamp(this.FaceNose, 0f, 1f);
     }
 
     public void Save() => Plugin.PluginInterface.SavePluginConfig(this);

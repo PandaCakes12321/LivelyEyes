@@ -1,7 +1,7 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
 
   <PropertyGroup>
-    <Version>0.2.2.0</Version>
+    <Version>0.3.0.0</Version>
     <Description>Natural little eye movements, and eyes that follow people walking past.</Description>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <IsPackable>false</IsPackable>
@@ -14,6 +14,8 @@
 
   <ItemGroup>
     <None Include="LivelyEyes.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Every race's and face's expressions, measured with FaceTableGen (FaceTableGen\trim_table.py makes it). -->
+    <EmbeddedResource Include="FaceTable.json.gz" LogicalName="LivelyEyes.FaceTable.json.gz" />
   </ItemGroup>
 
 </Project>

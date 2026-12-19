@@ -19,7 +19,7 @@ namespace LivelyEyes;
 /// animation has posed the characters and before they are drawn: the same render call Customize+ edits bones in.
 /// Only adds a small turn on top of what the animation did, so emotes and the game's own looking still show.
 /// </summary>
-public sealed unsafe class EyeDriver : IDisposable
+public sealed unsafe partial class EyeDriver : IDisposable
 {
     private const string RenderSignature = "E8 ?? ?? ?? ?? 48 81 C3 ?? ?? ?? ?? BF ?? ?? ?? ?? 33 ED";
     private const int MaxCharacters = 24;
@@ -179,6 +179,8 @@ public sealed unsafe class EyeDriver : IDisposable
         this.gazes.Clear();
         this.heads.Clear();
         this.motion.Clear();
+        this.lives.Clear();
+        this.binds.Clear();
         this.failed = false;
         if (this.hook != null)
             this.Problem = null;
@@ -437,6 +439,7 @@ public sealed unsafe class EyeDriver : IDisposable
             {
                 this.gazes.Remove(id);
                 this.heads.Remove(id);
+                this.lives.Remove(id);
             }
 
         foreach (var id in new List<ulong>(this.motion.Keys))
@@ -446,6 +449,8 @@ public sealed unsafe class EyeDriver : IDisposable
             this.written.Clear();
         if (this.maps.Count > 256)
             this.maps.Clear();
+        if (this.binds.Count > 256)
+            this.binds.Clear();
         if (this.restTurns.Count > 1024)
             this.restTurns.Clear();
     }
@@ -695,6 +700,8 @@ public sealed unsafe class EyeDriver : IDisposable
             }
 
             var results = new Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)>();
+            // (the living face first - on what the game posed - then everything turned with the head)
+            var faceMoved = !eyesDone ? this.MoveFace(skeleton, p, partial, map, id, gaze, dt, isMe) : null;
             if (turning)
             {
                 foreach (var index in map.HeadTree)
@@ -702,10 +709,15 @@ public sealed unsafe class EyeDriver : IDisposable
                     var b = this.ReadBase(partial, index);
                     if (b == null)
                         continue;
-                    var moved = Rotated(Rotated(b.Value, neckPivot, qNeck), headPivot, qHead);
+                    var start = faceMoved != null && faceMoved.TryGetValue(index, out var fm) ? fm.Now : b.Value;
+                    var moved = Rotated(Rotated(start, neckPivot, qNeck), headPivot, qHead);
                     results[index] = (b.Value, moved);
                 }
             }
+
+            if (faceMoved != null)
+                foreach (var (index, fm) in faceMoved)
+                    results.TryAdd(index, fm);
 
             if (!eyesDone && map.EyeL >= 0 && map.EyeR >= 0)
             {
@@ -956,7 +968,7 @@ public sealed unsafe class EyeDriver : IDisposable
                 case "j_f_eye_l": map.EyeL = i; break;
                 case "j_f_eye_r": map.EyeR = i; break;
                 default:
-                    if (name.StartsWith("j_f_", StringComparison.Ordinal))
+                    if (name.StartsWith("j_f_", StringComparison.Ordinal) || name is "j_face" or "n_faceroot")
                         map.IsFace = true;
                     break;
             }

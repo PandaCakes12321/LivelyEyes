@@ -89,6 +89,24 @@ public sealed class ConfigWindow : Window
                 changed = true;
         }
         changed |= ImGui.Checkbox("Minions catch my eye", ref this.C.TrackMinions);
+        changed |= ImGui.Checkbox("Face moves a little too", ref this.C.FaceOn);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Small moments now and then: a hint of a smile, brows lifting, lids relaxing, lips pressing.\nMade only of your face's own expressions, left and right always matching.\nStays out of the way while the game makes a face itself (emotes, talking).");
+        if (this.C.FaceOn)
+        {
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(130f);
+            var lively = this.C.FaceAmount * 100f;
+            if (ImGui.SliderFloat("##facelively", ref lively, 0f, 100f, "alive %.0f%%"))
+            {
+                this.C.FaceAmount = lively / 100f;
+                this.C.Style = -1;
+                changed = true;
+            }
+
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("0% = still, 100% = very lively. Each area has its own slider under Advanced > Face.");
+        }
 
         ImGui.Spacing();
         ImGui.TextUnformatted("Also on in");
@@ -169,6 +187,22 @@ public sealed class ConfigWindow : Window
                 custom |= Slider("Head furthest up/down", ref this.C.HeadMaxUpDown, 0f, 30f, "%.0f°");
                 custom |= Slider("Head speed", ref this.C.HeadSpeed, 0.2f, 4f, "%.2fx");
                 custom |= ImGui.Checkbox("Head joins big glances too", ref this.C.HeadWithGlances);
+                ImGui.TreePop();
+            }
+
+            if (ImGui.TreeNode("Face"))
+            {
+                ImGui.TextDisabled("Each area: 0% still - 100% very active.");
+                custom |= SliderPercent("Eyelids", ref this.C.FaceLids, 0f, 1f, "Lids relaxing a little, a wider look when brows lift.\nThe game's blinking always carries on.");
+                custom |= SliderPercent("Brows", ref this.C.FaceBrows, 0f, 1f, "Small lifts, the inner brows now and then - and when someone catches your eye.");
+                custom |= SliderPercent("Mouth", ref this.C.FaceMouth, 0f, 1f, "A hint of a smile, lips pressing, the mouth resting a little open.");
+                custom |= SliderPercent("Cheeks", ref this.C.FaceCheeks, 0f, 1f, "Lifting with a smile (they always follow the mouth a little).");
+                custom |= SliderPercent("Jaw", ref this.C.FaceJaw, 0f, 1f, "The mouth resting slightly open.");
+                custom |= SliderPercent("Nose", ref this.C.FaceNose, 0f, 1f, "A rare small flare.");
+                custom |= ImGui.Checkbox("Allow one-sided moments (a smirk)", ref this.C.FaceOneSided);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("Off: left and right always mirror each other exactly.");
+                ImGui.TextDisabled($"My face: {this.plugin.Driver.MeFace}");
                 ImGui.TreePop();
             }
 

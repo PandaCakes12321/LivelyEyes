@@ -28,6 +28,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         this.Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         this.Configuration.Clamp();
+        FaceTable.LoadInBackground();
 
         this.Driver = new EyeDriver(this);
         this.ConfigWindow = new ConfigWindow(this);
