@@ -75,37 +75,126 @@ public sealed class ConfigWindow : Window
         changed |= this.DrawSlots();
 
         ImGui.Spacing();
-        changed |= ImGui.Checkbox("Follow people walking by", ref this.C.Track);
-        changed |= ImGui.Checkbox("Head turns a little too", ref this.C.HeadFollow);
-        changed |= ImGui.Checkbox("Look at my target (only them)", ref this.C.LookAtTarget);
-        changed |= ImGui.Checkbox("Look back at people who target me", ref this.C.LookBackAtTargeters);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Someone nearby targets you: your eyes go to them first.\nOnly in the first seconds after they target you - someone who keeps you targeted\nisn't looked at again until they untarget you and target you again.");
-        if (this.C.LookBackAtTargeters)
+        if (ImGui.BeginTabBar("##livelyeyestabs"))
         {
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(110f);
-            if (ImGui.SliderFloat("##lookback", ref this.C.LookBackSeconds, 2f, 60f, "for %.0f s"))
-                changed = true;
-        }
-        changed |= ImGui.Checkbox("Minions catch my eye", ref this.C.TrackMinions);
-        changed |= ImGui.Checkbox("Face moves a little too", ref this.C.FaceOn);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Small moments now and then: a hint of a smile, brows lifting, lids relaxing, lips pressing.\nMade only of your face's own expressions, left and right always matching.\nStays out of the way while the game makes a face itself (emotes, talking).");
-        if (this.C.FaceOn)
-        {
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(130f);
-            var lively = this.C.FaceAmount * 100f;
-            if (ImGui.SliderFloat("##facelively", ref lively, 0f, 100f, "alive %.0f%%"))
+            if (ImGui.BeginTabItem("Eyes"))
             {
-                this.C.FaceAmount = lively / 100f;
-                this.C.Style = -1;
-                changed = true;
+                ImGui.Spacing();
+                changed |= ImGui.Checkbox("Follow people walking by", ref this.C.Track);
+                changed |= ImGui.Checkbox("Head turns a little too", ref this.C.HeadFollow);
+                changed |= ImGui.Checkbox("Look at my target (only them)", ref this.C.LookAtTarget);
+                changed |= ImGui.Checkbox("Look back at people who target me", ref this.C.LookBackAtTargeters);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("Someone nearby targets you: your eyes go to them first.\nOnly in the first seconds after they target you - someone who keeps you targeted\nisn't looked at again until they untarget you and target you again.");
+                if (this.C.LookBackAtTargeters)
+                {
+                    ImGui.SameLine();
+                    ImGui.SetNextItemWidth(110f);
+                    if (ImGui.SliderFloat("##lookback", ref this.C.LookBackSeconds, 2f, 60f, "for %.0f s"))
+                        changed = true;
+                }
+                changed |= ImGui.Checkbox("Minions catch my eye", ref this.C.TrackMinions);
+                ImGui.Spacing();
+                changed |= ImGui.Checkbox("Slappy & Grabby pairs see my eyes", ref this.C.SendToSlappy);
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip("Needs Slappy & Grabby's testing build, for you and for them.\nPairs on other Slappy versions see nothing different.");
+                if (this.C.SendToSlappy)
+                {
+                    ImGui.SameLine();
+                    ImGui.TextDisabled(this.plugin.SlappyLinked switch
+                    {
+                        true => "(connected)",
+                        false => "(Slappy not loaded / not the testing build)",
+                        _ => "(waiting)",
+                    });
+                }
+
+                // ---------------------------------------------------------------- advanced
+                ImGui.Spacing();
+                if (ImGui.CollapsingHeader("Advanced"))
+                {
+                    var custom = false;
+                    ImGui.Indent();
+                    if (ImGui.TreeNode("Whose eyes"))
+                    {
+                        changed |= ImGui.Checkbox("Mine", ref this.C.Me);
+                        changed |= ImGui.Checkbox("Other players near me (on my screen only)", ref this.C.OtherPlayers);
+                        changed |= ImGui.Checkbox("NPCs near me (on my screen only)", ref this.C.Npcs);
+                        if (this.C.OtherPlayers || this.C.Npcs)
+                            changed |= Slider("Near = within (yalms)", ref this.C.OthersRange, 3f, 50f, "%.0f");
+                        ImGui.TreePop();
+                    }
+
+                    if (ImGui.TreeNode("Little movements"))
+                    {
+                        custom |= Slider("Size of the jumps", ref this.C.Amount, 0f, 3f, "%.2fx", "1 = natural. 0 = only a slight drift.");
+                        custom |= Slider("How often", ref this.C.Busyness, 0.2f, 4f, "%.2fx", "1 = natural (a jump about every second).");
+                        custom |= SliderPercent("Bigger glances", ref this.C.GlanceChance, 0f, 0.6f, "Share of jumps that are a real glance to one side.");
+                        custom |= Slider("Eyes furthest left/right", ref this.C.MaxSide, 5f, 40f, "%.0f°");
+                        custom |= Slider("Eyes furthest up/down", ref this.C.MaxUpDown, 3f, 30f, "%.0f°");
+                        custom |= SliderPercent("Smoothness", ref this.C.Smoothness, 0f, 1f, "0% = quick jumps like real eyes; 100% = slow, soft movements.");
+                        ImGui.TreePop();
+                    }
+
+                    if (ImGui.TreeNode("Following people"))
+                    {
+                        custom |= Slider("Bubble size (yalms)", ref this.C.TrackRange, 2f, 30f, "%.1f", "People inside this distance can catch your eye.");
+                        custom |= Slider("In front, within", ref this.C.TrackField, 20f, 120f, "%.0f° each side");
+                        custom |= Slider("Only if moving faster than", ref this.C.TrackMinSpeed, 0f, 10f, "%.1f y/s", "0 = people standing still too.");
+                        custom |= ImGui.Checkbox("Moving people always first", ref this.C.PreferMoving);
+                        custom |= SliderPercent("Chance to notice", ref this.C.TrackChance, 0f, 1f);
+                        custom |= Slider("Watch at least (s)", ref this.C.TrackHoldMin, 0.3f, 20f, "%.1f");
+                        custom |= Slider("Watch at most (s)", ref this.C.TrackHoldMax, 0.3f, 30f, "%.1f");
+                        custom |= Slider("Then ignore them for (s)", ref this.C.TrackCooldown, 0f, 120f, "%.0f");
+                        custom |= Slider("Look elsewhere before the next (s)", ref this.C.TrackRest, 0f, 20f, "%.1f");
+                        custom |= ImGui.Checkbox("NPCs catch my eye too", ref this.C.TrackNpcs);
+                        ImGui.TreePop();
+                    }
+
+                    if (ImGui.TreeNode("Head"))
+                    {
+                        custom |= Slider("Eyes alone up to left/right", ref this.C.EyesAloneSide, 0f, 40f, "%.0f°", "Further than this to the side: the head turns for the rest.");
+                        custom |= Slider("Eyes alone up to up/down", ref this.C.EyesAloneUpDown, 0f, 30f, "%.0f°");
+                        custom |= SliderPercent("How much the head turns past that", ref this.C.HeadShare, 0f, 1f);
+                        custom |= Slider("Head furthest left/right", ref this.C.HeadMaxSide, 0f, 60f, "%.0f°");
+                        custom |= Slider("Head furthest up/down", ref this.C.HeadMaxUpDown, 0f, 30f, "%.0f°");
+                        custom |= Slider("Head speed", ref this.C.HeadSpeed, 0.2f, 4f, "%.2fx");
+                        custom |= ImGui.Checkbox("Head joins big glances too", ref this.C.HeadWithGlances);
+                        ImGui.TreePop();
+                    }
+
+                    if (ImGui.TreeNode("Troubleshooting"))
+                    {
+                        var d = this.plugin.Driver;
+                        ImGui.TextUnformatted($"My eyes: {d.MeStatus}");
+                        ImGui.TextDisabled($"Gaze now: {d.MeAngles.X:0.0}° side, {d.MeAngles.Y:0.0}° up");
+                        var swing = d.TestSwing;
+                        if (ImGui.Checkbox("Test swing (eyes sweep left and right)", ref swing))
+                            d.TestSwing = swing;
+                        changed |= ImGui.Checkbox("Watch which eye bones the game moves (log)", ref this.C.WatchEyeBones);
+                        if (ImGui.Button("Open log folder"))
+                            System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{FileLog.Path}\"");
+                        ImGui.TreePop();
+                    }
+
+                    ImGui.Unindent();
+                    if (custom)
+                    {
+                        this.C.Style = -1;
+                        changed = true;
+                    }
+                }
+
+                ImGui.EndTabItem();
             }
 
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("0% = still, 100% = very lively. Each area has its own slider under Advanced > Face.");
+            if (ImGui.BeginTabItem("Face"))
+            {
+                changed |= this.DrawFace();
+                ImGui.EndTabItem();
+            }
+
+            ImGui.EndTabBar();
         }
 
         ImGui.Spacing();
@@ -121,118 +210,69 @@ public sealed class ConfigWindow : Window
             changed = true;
         }
 
-        ImGui.Spacing();
-        changed |= ImGui.Checkbox("Slappy & Grabby pairs see my eyes", ref this.C.SendToSlappy);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Needs Slappy & Grabby's testing build, for you and for them.\nPairs on other Slappy versions see nothing different.");
-        if (this.C.SendToSlappy)
-        {
-            ImGui.SameLine();
-            ImGui.TextDisabled(this.plugin.SlappyLinked switch
-            {
-                true => "(connected)",
-                false => "(Slappy not loaded / not the testing build)",
-                _ => "(waiting)",
-            });
-        }
-
-        // ---------------------------------------------------------------- advanced
-        ImGui.Spacing();
-        if (ImGui.CollapsingHeader("Advanced"))
-        {
-            var custom = false;
-            ImGui.Indent();
-            if (ImGui.TreeNode("Whose eyes"))
-            {
-                changed |= ImGui.Checkbox("Mine", ref this.C.Me);
-                changed |= ImGui.Checkbox("Other players near me (on my screen only)", ref this.C.OtherPlayers);
-                changed |= ImGui.Checkbox("NPCs near me (on my screen only)", ref this.C.Npcs);
-                if (this.C.OtherPlayers || this.C.Npcs)
-                    changed |= Slider("Near = within (yalms)", ref this.C.OthersRange, 3f, 50f, "%.0f");
-                ImGui.TreePop();
-            }
-
-            if (ImGui.TreeNode("Little movements"))
-            {
-                custom |= Slider("Size of the jumps", ref this.C.Amount, 0f, 3f, "%.2fx", "1 = natural. 0 = only a slight drift.");
-                custom |= Slider("How often", ref this.C.Busyness, 0.2f, 4f, "%.2fx", "1 = natural (a jump about every second).");
-                custom |= SliderPercent("Bigger glances", ref this.C.GlanceChance, 0f, 0.6f, "Share of jumps that are a real glance to one side.");
-                custom |= Slider("Eyes furthest left/right", ref this.C.MaxSide, 5f, 40f, "%.0f°");
-                custom |= Slider("Eyes furthest up/down", ref this.C.MaxUpDown, 3f, 30f, "%.0f°");
-                custom |= SliderPercent("Smoothness", ref this.C.Smoothness, 0f, 1f, "0% = quick jumps like real eyes; 100% = slow, soft movements.");
-                ImGui.TreePop();
-            }
-
-            if (ImGui.TreeNode("Following people"))
-            {
-                custom |= Slider("Bubble size (yalms)", ref this.C.TrackRange, 2f, 30f, "%.1f", "People inside this distance can catch your eye.");
-                custom |= Slider("In front, within", ref this.C.TrackField, 20f, 120f, "%.0f° each side");
-                custom |= Slider("Only if moving faster than", ref this.C.TrackMinSpeed, 0f, 10f, "%.1f y/s", "0 = people standing still too.");
-                custom |= ImGui.Checkbox("Moving people always first", ref this.C.PreferMoving);
-                custom |= SliderPercent("Chance to notice", ref this.C.TrackChance, 0f, 1f);
-                custom |= Slider("Watch at least (s)", ref this.C.TrackHoldMin, 0.3f, 20f, "%.1f");
-                custom |= Slider("Watch at most (s)", ref this.C.TrackHoldMax, 0.3f, 30f, "%.1f");
-                custom |= Slider("Then ignore them for (s)", ref this.C.TrackCooldown, 0f, 120f, "%.0f");
-                custom |= Slider("Look elsewhere before the next (s)", ref this.C.TrackRest, 0f, 20f, "%.1f");
-                custom |= ImGui.Checkbox("NPCs catch my eye too", ref this.C.TrackNpcs);
-                ImGui.TreePop();
-            }
-
-            if (ImGui.TreeNode("Head"))
-            {
-                custom |= Slider("Eyes alone up to left/right", ref this.C.EyesAloneSide, 0f, 40f, "%.0f°", "Further than this to the side: the head turns for the rest.");
-                custom |= Slider("Eyes alone up to up/down", ref this.C.EyesAloneUpDown, 0f, 30f, "%.0f°");
-                custom |= SliderPercent("How much the head turns past that", ref this.C.HeadShare, 0f, 1f);
-                custom |= Slider("Head furthest left/right", ref this.C.HeadMaxSide, 0f, 60f, "%.0f°");
-                custom |= Slider("Head furthest up/down", ref this.C.HeadMaxUpDown, 0f, 30f, "%.0f°");
-                custom |= Slider("Head speed", ref this.C.HeadSpeed, 0.2f, 4f, "%.2fx");
-                custom |= ImGui.Checkbox("Head joins big glances too", ref this.C.HeadWithGlances);
-                ImGui.TreePop();
-            }
-
-            if (ImGui.TreeNode("Face"))
-            {
-                ImGui.TextDisabled("Each area: 0% still - 100% very active.");
-                custom |= SliderPercent("Eyelids", ref this.C.FaceLids, 0f, 1f, "Lids relaxing a little, a wider look when brows lift.\nThe game's blinking always carries on.");
-                custom |= SliderPercent("Brows", ref this.C.FaceBrows, 0f, 1f, "Small lifts, the inner brows now and then - and when someone catches your eye.");
-                custom |= SliderPercent("Mouth", ref this.C.FaceMouth, 0f, 1f, "A hint of a smile, lips pressing, the mouth resting a little open.");
-                custom |= SliderPercent("Cheeks", ref this.C.FaceCheeks, 0f, 1f, "Lifting with a smile (they always follow the mouth a little).");
-                custom |= SliderPercent("Jaw", ref this.C.FaceJaw, 0f, 1f, "The mouth resting slightly open.");
-                custom |= SliderPercent("Nose", ref this.C.FaceNose, 0f, 1f, "A rare small flare.");
-                custom |= ImGui.Checkbox("Allow one-sided moments (a smirk)", ref this.C.FaceOneSided);
-                if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip("Off: left and right always mirror each other exactly.");
-                ImGui.TextDisabled($"My face: {this.plugin.Driver.MeFace}");
-                ImGui.TreePop();
-            }
-
-            if (ImGui.TreeNode("Troubleshooting"))
-            {
-                var d = this.plugin.Driver;
-                ImGui.TextUnformatted($"My eyes: {d.MeStatus}");
-                ImGui.TextDisabled($"Gaze now: {d.MeAngles.X:0.0}° side, {d.MeAngles.Y:0.0}° up");
-                var swing = d.TestSwing;
-                if (ImGui.Checkbox("Test swing (eyes sweep left and right)", ref swing))
-                    d.TestSwing = swing;
-                changed |= ImGui.Checkbox("Watch which eye bones the game moves (log)", ref this.C.WatchEyeBones);
-                if (ImGui.Button("Open log folder"))
-                    System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{FileLog.Path}\"");
-                ImGui.TreePop();
-            }
-
-            ImGui.Unindent();
-            if (custom)
-            {
-                this.C.Style = -1;
-                changed = true;
-            }
-        }
 
         if (changed)
         {
             this.C.Clamp();
             this.C.Save();
         }
+    }
+
+    // ---------------------------------------------------------------- the face tab
+
+    private static readonly (string Name, string Tip)[] FaceParts =
+    {
+        ("Eyes (lids)", "Lids relaxing a little, a wider look when the brows lift. The game's blinking always carries on."),
+        ("Brows", "Small lifts, the inner brows now and then - and when someone catches your eye."),
+        ("Lips", "A hint of a smile, lips pressing, resting a little apart."),
+        ("Jaw", "The mouth resting slightly open."),
+        ("Cheeks", "Lifting with a smile (they always follow the lips a little)."),
+        ("Nose", "A rare small flare."),
+    };
+
+    private ref float FacePart(int i)
+    {
+        switch (i)
+        {
+            case 0: return ref this.C.FaceLids;
+            case 1: return ref this.C.FaceBrows;
+            case 2: return ref this.C.FaceMouth;
+            case 3: return ref this.C.FaceJaw;
+            case 4: return ref this.C.FaceCheeks;
+            default: return ref this.C.FaceNose;
+        }
+    }
+
+    /// <summary>The face: on, how alive overall, and each part's own strength.</summary>
+    private bool DrawFace()
+    {
+        var changed = false;
+        changed |= ImGui.Checkbox("Face moves a little too", ref this.C.FaceOn);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Small moments now and then, made only of your face's own expressions (from the game's\nanimations for your race and face), left and right always matching. Stays out of the way\nwhile the game makes a face itself (emotes, talking). Lalafell faces are kept extra gentle.");
+        ImGui.BeginDisabled(!this.C.FaceOn);
+        var custom = false;
+        ImGui.Spacing();
+        custom |= SliderPercent("Alive overall", ref this.C.FaceAmount, 0f, 1f, "How big and how often, for the whole face. 0% = still, 100% = very lively.");
+        ImGui.Spacing();
+        ImGui.TextUnformatted("Strength of each part");
+        ImGui.TextDisabled("0% = never moves, 100% = very active.");
+        for (var i = 0; i < FaceParts.Length; i++)
+            custom |= SliderPercent(FaceParts[i].Name, ref this.FacePart(i), 0f, 1f, FaceParts[i].Tip);
+        ImGui.Spacing();
+        custom |= ImGui.Checkbox("Allow one-sided moments (a smirk)", ref this.C.FaceOneSided);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Off: left and right always mirror each other exactly.");
+        ImGui.EndDisabled();
+        ImGui.Spacing();
+        ImGui.TextDisabled($"My face: {this.plugin.Driver.MeFace}");
+        if (custom)
+        {
+            this.C.Style = -1;
+            changed = true;
+        }
+
+        return changed;
     }
 
     // ---------------------------------------------------------------- the 4 saved setups
