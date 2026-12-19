@@ -1,0 +1,18 @@
+{
+  "Author": "Teffers",
+  "Name": "LivelyEyes",
+  "Punchline": "Natural little eye movements, eyes that follow people walking past, and a head that turns a little with them.",
+  "Description": "Your character's eyes stop staring straight ahead. They make the small movements real eyes do, now and then glance around, and follow people who walk past you for a few seconds before looking elsewhere, with the head and neck turning a little too. With someone targeted you look at them; someone who targets you gets a look back. Moving people catch your eye first; minions can too.\n\nThree styles (Subtle, Natural, Lively), four slots for your own setups, and everything else under Advanced. Off in Group Pose, duties and combat unless you turn it on there.\n\nOptional: with Slappy & Grabby's testing build, your pairs see your eyes and head move too.\n\nCommand: /livelyeyes (settings), /livelyeyes on | off | toggle.",
+  "Tags": [
+    "eyes",
+    "gaze",
+    "head",
+    "animation",
+    "immersion",
+    "face"
+  ],
+  "CategoryTags": [
+    "other"
+  ],
+  "RepoUrl": "https://github.com/PandaCakes12321/LivelyEyes"
+}
