@@ -32,6 +32,9 @@ public sealed class FaceEntry
     public required Dictionary<int, (Vector3 At, Quaternion Turn)> Neutral;
     public required Dictionary<string, FaceShape> Shapes;
     public required float Typical;                     // (a usual expression's strength - telling when the game makes a face)
+    public required float[] MostDegrees;               // (each bone's furthest turn in the face's own expressions)
+    public required float[] MostMetres;                // (...and furthest move)
+    public required bool Lalafell;                     // (a Lalafell face: small, and easily bent too far - kept much tighter)
 }
 
 /// <summary>
@@ -179,8 +182,25 @@ public static class FaceTable
                 };
             }
 
+            var mostDegrees = new float[names.Length];
+            var mostMetres = new float[names.Length];
+            if (f.Value.TryGetProperty("R", out var ranges))
+            {
+                var k = 0;
+                foreach (var r in ranges.EnumerateArray())
+                {
+                    if (k >= names.Length)
+                        break;
+                    mostDegrees[k] = r[0].GetSingle();
+                    mostMetres[k] = r[1].GetSingle() / 100f;
+                    k++;
+                }
+            }
+
             result[f.Name] = new FaceEntry
             {
+                MostDegrees = mostDegrees, MostMetres = mostMetres,
+                Lalafell = f.Name.StartsWith("c11", StringComparison.Ordinal) || f.Name.StartsWith("c12", StringComparison.Ordinal),
                 Key = f.Name, Bones = names, Areas = areas, Partner = partner, MirrorFlip = flip,
                 Neutral = neutral, Shapes = shapes, Typical = f.Value.GetProperty("T").GetSingle(),
             };

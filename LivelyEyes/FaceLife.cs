@@ -183,7 +183,7 @@ public sealed class FaceLife
                     var area = face.Areas[bone];
                     if (Array.IndexOf(r.Areas, area) < 0)
                         continue;
-                    var w = Math.Min(amount * shapeWeight * AreaWeight(c, area) * 1.6f, 0.6f);
+                    var w = Math.Min(amount * shapeWeight * AreaWeight(c, area) * 1.6f * (face.Lalafell ? 0.6f : 1f), face.Lalafell ? 0.35f : 0.6f);
                     if (w <= 0f)
                         continue;
                     moves[bone] += shape.Moves[k] * w;
@@ -217,6 +217,26 @@ public sealed class FaceLife
                 turns[p] = Mirror(midTurn, f);
                 any[b] = any[p] = true;
             }
+        }
+
+        // hard limits, bone by bone: never past a share of the furthest that bone goes in the face's own expressions,
+        // nor past a fixed most - both much tighter on a Lalafell face (small, and bent too far easily). Both sides of a
+        // pair have the same range: still mirrored after.
+        var share = face.Lalafell ? 0.2f : 0.4f;
+        var hardDegrees = face.Lalafell ? 6f : 14f;
+        var hardMetres = face.Lalafell ? 0.003f : 0.008f;
+        for (var b = 0; b < face.Bones.Length; b++)
+        {
+            if (!any[b])
+                continue;
+            var mostDegrees = MathF.Min(face.MostDegrees[b] * share, hardDegrees);
+            var mostMetres = MathF.Min(face.MostMetres[b] * share, hardMetres);
+            var degrees = 2f * MathF.Acos(Math.Clamp(MathF.Abs(turns[b].W), 0f, 1f)) * 180f / MathF.PI;
+            if (degrees > mostDegrees)
+                turns[b] = mostDegrees <= 0.01f ? Quaternion.Identity : Quaternion.Normalize(Quaternion.Slerp(Quaternion.Identity, turns[b], mostDegrees / degrees));
+            var metres = moves[b].Length();
+            if (metres > mostMetres)
+                moves[b] = mostMetres <= 1e-6f ? Vector3.Zero : moves[b] * (mostMetres / metres);
         }
 
         return true;
