@@ -115,7 +115,7 @@ public sealed class Gaze
             this.watchLeft -= dt;
             // (not found for a moment - e.g. the very frame we started, before they're looked up - isn't gone yet)
             this.lostFor = watchedAngles == null ? this.lostFor + dt : 0f;
-            var gone = this.lostFor > 0.5f || this.watchLeft <= 0f
+            var gone = !this.Locked && (this.lostFor > 0.5f || this.watchLeft <= 0f)
                 || (!this.Locked && watchedAngles is { } seen
                     && (MathF.Abs(seen.X) > limit.X * 1.6f + (c.HeadFollow ? c.HeadMaxSide : 0f) || MathF.Abs(seen.Y) > limit.Y * 2.2f + (c.HeadFollow ? c.HeadMaxUpDown : 0f)));
             if (gone)

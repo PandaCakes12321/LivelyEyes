@@ -508,43 +508,57 @@ public sealed unsafe class EyeDriver : IDisposable
         // Who is watched, and where their head is (model space of this character).
         Vector3? watched = null;
         (ulong Id, Vector2 Angles)? offer = null;
+        Vector2? targetLook = null;
         var target = isMe && c.LookAtTarget ? Plugin.Objects.LocalPlayer?.TargetObject : null;
-        if (target != null && target.Address != 0 && target.Address != address
-            && BodyAngles(ToModel(target.Position) - new Vector3(myHead.X, ToModel(target.Position).Y, myHead.Z) + Vector3.UnitZ * 0f, out var targetYaw, out _)
-            && MathF.Abs(targetYaw) <= c.MaxSide + c.HeadMaxSide + 20f)
+        if (target != null && target.Address != 0 && target.Address != address)
         {
             // Your target: only them. Mostly their face; now and then a short glance at another part of them
             // (a shoulder, a hand, what they wear) and back.
             var small = target.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.Companion;
             var them = new Person(target.GameObjectId, target.EntityId, target.Address, target.Position, 0f, true, small);
             gaze.Lock(target.GameObjectId);
+            // The game aims your head and eyes at your target itself (vanilla) - left to it. On top, only small looks
+            // around them: mostly the face, now and then ears or hair, shoulders, arms, hands, sometimes lower.
             var theirHead = HeadWorld(them);
             var height = Math.Clamp(theirHead.Y - target.Position.Y, 0.3f, 4f);
+            var distance = MathF.Max(Flat(target.Position - rootAt), 0.8f);
             head.DownWait -= dt;
             if (head.DownWait <= 0f)
             {
-                if (head.Glancing)
+                var r = Random.Shared;
+                float Rand(float a, float b) => a + (float)r.NextDouble() * (b - a);
+                var sideSign = r.NextDouble() < 0.5 ? -1f : 1f;
+                var pick = r.NextDouble();
+                if (head.Glancing || pick < 0.35)
                 {
+                    // back to the face (a little wander there)
                     head.Glancing = false;
-                    head.DownGoal = head.SideGoal = 0f;
-                    head.DownWait = 4f + (float)Random.Shared.NextDouble() * 6f;   // (back on the face a good while)
+                    head.SideGoal = Rand(-0.04f, 0.04f);
+                    head.DownGoal = Rand(-0.03f, 0.05f);
+                    head.DownWait = Rand(1.5f, 4f);
                 }
                 else
                 {
                     head.Glancing = true;
-                    var r = Random.Shared;
-                    head.DownGoal = 0.12f + (float)r.NextDouble() * 0.3f;          // (shoulders to waist, never far down)
-                    head.SideGoal = ((float)r.NextDouble() * 2f - 1f) * 0.22f;     // (a little to one side)
-                    head.DownWait = 0.5f + (float)r.NextDouble() * 0.7f;           // (a quick look)
+                    (head.SideGoal, head.DownGoal) = pick switch
+                    {
+                        < 0.50 => (sideSign * Rand(0.08f, 0.14f), Rand(-0.1f, -0.04f)),  // an ear, the hair
+                        < 0.65 => (sideSign * Rand(0.15f, 0.25f), Rand(0.18f, 0.28f)),   // a shoulder
+                        < 0.80 => (sideSign * Rand(0.2f, 0.32f), Rand(0.35f, 0.55f)),    // an arm, a hand
+                        < 0.92 => (Rand(-0.06f, 0.06f), Rand(0.25f, 0.4f)),              // what they wear
+                        _ => (sideSign * Rand(0.05f, 0.12f), Rand(0.6f, 0.8f)),          // lower, rarely
+                    };
+                    head.DownWait = Rand(0.5f, 1.3f);
                 }
             }
 
-            var ease = 1f - MathF.Exp(-dt * 3f);
+            var ease = 1f - MathF.Exp(-dt * 5f);
             head.Down += (head.DownGoal - head.Down) * ease;
             head.Side += (head.SideGoal - head.Side) * ease;
-            var toThem = target.Position - rootAt;
-            var across = Vector3.Normalize(new Vector3(toThem.Z, 0f, -toThem.X) + new Vector3(1e-4f, 0f, 0f));
-            watched = ToModel(theirHead - new Vector3(0f, head.Down * height, 0f) + across * (head.Side * height));
+            // (as angles from where the game points the eyes: their height across the distance)
+            targetLook = new Vector2(
+                MathF.Atan2(head.Side * height, distance) / Deg,
+                -MathF.Atan2(head.Down * height, distance) / Deg);
         }
         else if (gaze.Locked)
         {
@@ -628,8 +642,7 @@ public sealed unsafe class EyeDriver : IDisposable
         }
 
         if (gaze.Locked)
-            lookAt.X = 0f;   // (your target: the game turns your head sideways toward them itself - ours on top twisted it
-                             // too far; only the tilt up or down, e.g. to someone tall, is ours)
+            lookSet = false;   // (your target: the game turns your head toward them itself, like vanilla)
         if (c.HeadFollow && lookSet)
             wantHead = new Vector2(
                 Math.Clamp(Past(lookAt.X, c.EyesAloneSide) * c.HeadShare, -c.HeadMaxSide, c.HeadMaxSide),
@@ -697,7 +710,7 @@ public sealed unsafe class EyeDriver : IDisposable
             if (!eyesDone && map.EyeL >= 0 && map.EyeR >= 0)
             {
                 eyesDone = true;
-                var shown = this.AimEyes(partial, map, gaze, dt, watched, offer, results,
+                var shown = this.AimEyes(partial, map, gaze, dt, watched, offer, results, targetLook,
                     gaze.Watching == 0 && c.HeadFollow && c.HeadWithGlances ? head.Angles : Vector2.Zero);
                 if (isMe)
                 {
@@ -783,7 +796,7 @@ public sealed unsafe class EyeDriver : IDisposable
     }
 
     private Vector2 AimEyes(hkaPose* face, BoneMap map, Gaze gaze, float dt, Vector3? watched, (ulong Id, Vector2 Angles)? offer,
-        Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)> results, Vector2 headTook)
+        Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)> results, Vector2? onTop, Vector2 headTook)
     {
         (hkQsTransformf Base, hkQsTransformf Now)? Current(int index)
         {
@@ -824,6 +837,18 @@ public sealed unsafe class EyeDriver : IDisposable
         }
 
         var angles = gaze.Update(dt, this.Config, watchedAngles, offer) - headTook;
+        if (onTop is { } small)
+        {
+            // Your target: the eyes stay where the game aimed them, only these small looks added on top.
+            angles = small;
+            var fe = eyeForward;
+            var ue0 = Vector3.Transform(Vector3.UnitY, carry);
+            var ue = SafeNormal(ue0 - fe * Vector3.Dot(ue0, fe), Vector3.UnitY);
+            var le = SafeNormal(Vector3.Cross(ue, fe), Vector3.UnitX);
+            f = fe;
+            u = ue;
+            l = le;
+        }
         if (this.TestSwing)
             angles = new Vector2(MathF.Sin(this.swingTime * 1.5f) * 25f, MathF.Sin(this.swingTime * 0.7f) * 8f);
         var yaw = angles.X * Deg;
