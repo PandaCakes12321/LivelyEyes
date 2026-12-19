@@ -545,8 +545,7 @@ public sealed unsafe class EyeDriver : IDisposable
                         < 0.50 => (sideSign * Rand(0.08f, 0.14f), Rand(-0.1f, -0.04f)),  // an ear, the hair
                         < 0.65 => (sideSign * Rand(0.15f, 0.25f), Rand(0.18f, 0.28f)),   // a shoulder
                         < 0.80 => (sideSign * Rand(0.2f, 0.32f), Rand(0.35f, 0.55f)),    // an arm, a hand
-                        < 0.92 => (Rand(-0.06f, 0.06f), Rand(0.25f, 0.4f)),              // what they wear
-                        _ => (sideSign * Rand(0.05f, 0.12f), Rand(0.6f, 0.8f)),          // lower, rarely
+                        _ => (Rand(-0.06f, 0.06f), Rand(0.25f, 0.4f)),                   // what they wear
                     };
                     head.DownWait = Rand(0.5f, 1.3f);
                 }
@@ -556,9 +555,10 @@ public sealed unsafe class EyeDriver : IDisposable
             head.Down += (head.DownGoal - head.Down) * ease;
             head.Side += (head.SideGoal - head.Side) * ease;
             // (as angles from where the game points the eyes: their height across the distance)
+            // (kept small whatever the distance - close up, a hand was 15-35 degrees away: an eye roll, not a glance)
             targetLook = new Vector2(
-                MathF.Atan2(head.Side * height, distance) / Deg,
-                -MathF.Atan2(head.Down * height, distance) / Deg);
+                Math.Clamp(MathF.Atan2(head.Side * height, distance) / Deg, -7f, 7f),
+                Math.Clamp(-MathF.Atan2(head.Down * height, distance) / Deg, -10f, 4f));
         }
         else if (gaze.Locked)
         {
