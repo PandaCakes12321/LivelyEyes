@@ -701,7 +701,7 @@ public sealed unsafe partial class EyeDriver : IDisposable
 
             var results = new Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)>();
             // (the living face first - on what the game posed - then everything turned with the head)
-            var faceMoved = !eyesDone ? this.MoveFace(skeleton, p, partial, map, address, id, gaze, dt, isMe) : null;
+            var faceMoved = !eyesDone ? this.MoveFaceSafely(skeleton, p, partial, map, address, id, gaze, dt, isMe) : null;
             if (turning)
             {
                 foreach (var index in map.HeadTree)

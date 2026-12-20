@@ -15,7 +15,7 @@ namespace LivelyEyes;
 public sealed unsafe partial class EyeDriver
 {
     private readonly Dictionary<ulong, FaceLife> lives = new();
-    private readonly Dictionary<nint, FaceBind?> binds = new();
+    private readonly Dictionary<nint, (nint Handle, int Count, FaceBind? Bind)> binds = new();
 
     /// <summary>A face skeleton matched to its table entry: each table bone's index here (-1: not in this skeleton, or one we never move).</summary>
     private sealed class FaceBind
@@ -34,11 +34,13 @@ public sealed unsafe partial class EyeDriver
     private FaceBind? Bind(Skeleton* skeleton, int p, hkaPose* partial, BoneMap map)
     {
         var key = (nint)partial->Skeleton;
-        if (this.binds.TryGetValue(key, out var known))
-            return known;
+        var handle = skeleton->PartialSkeletons[p].SkeletonResourceHandle;
+        var boneCount = partial->Skeleton->Bones.Length;
+        // (a skeleton freed and another loaded at the same address: only kept while it's still the same one)
+        if (this.binds.TryGetValue(key, out var known) && known.Handle == (nint)handle && known.Count == boneCount)
+            return known.Bind;
         if (!FaceTable.Ready)
             return null;   // (not loaded yet: asked again next frame)
-        var handle = skeleton->PartialSkeletons[p].SkeletonResourceHandle;
         var file = handle == null ? string.Empty : ((FFXIVClientStructs.FFXIV.Client.System.Resource.Handle.ResourceHandle*)handle)->FileName.ToString();
         var face = FaceTable.Find(file);
         FaceBind? bind = null;
@@ -48,12 +50,12 @@ public sealed unsafe partial class EyeDriver
             var parents = partial->Skeleton->ParentIndices;
             // (never moved: the eyes and the bones under them, every bone they hang from, the head)
             var never = new bool[count];
-            foreach (var i in map.EyeLTree) never[i] = true;
-            foreach (var i in map.EyeRTree) never[i] = true;
+            foreach (var i in map.EyeLTree) if (i >= 0 && i < count) never[i] = true;
+            foreach (var i in map.EyeRTree) if (i >= 0 && i < count) never[i] = true;
             foreach (var eye in new[] { map.EyeL, map.EyeR })
-                for (var i = eye; i >= 0 && i < count; i = parents[i])
+                for (int i = eye, steps = 0; i >= 0 && i < count && steps < count; i = parents[i], steps++)
                     never[i] = true;
-            if (map.Head >= 0) never[map.Head] = true;
+            if (map.Head >= 0 && map.Head < count) never[map.Head] = true;
             var byName = new Dictionary<string, int>();
             for (var i = 0; i < count; i++)
                 byName[partial->Skeleton->Bones[i].Name.String ?? string.Empty] = i;
@@ -79,8 +81,31 @@ public sealed unsafe partial class EyeDriver
             FileLog.Write($"face {file}: not in the table - the face is left alone");
         }
 
-        this.binds[key] = bind;
+        this.binds[key] = ((nint)handle, boneCount, bind);
         return bind;
+    }
+
+    private bool faceErrorLogged;
+
+    /// <summary>MoveFace, a mistake in it costing only this face this frame (the eyes go on): logged once, the match made again.</summary>
+    private Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)>? MoveFaceSafely(Skeleton* skeleton, int p, hkaPose* partial, BoneMap map,
+        nint address, ulong id, Gaze gaze, float dt, bool isMe)
+    {
+        try
+        {
+            return this.MoveFace(skeleton, p, partial, map, address, id, gaze, dt, isMe);
+        }
+        catch (Exception e)
+        {
+            this.binds.Remove((nint)partial->Skeleton);
+            if (!this.faceErrorLogged)
+            {
+                this.faceErrorLogged = true;
+                FileLog.Write($"ERROR face (the face skipped, the eyes go on): {e}");
+            }
+
+            return null;
+        }
     }
 
     /// <summary>The face's bones moved for this frame (model space: what the game posed, and ours) - null: nothing.</summary>
@@ -104,6 +129,9 @@ public sealed unsafe partial class EyeDriver
         var count = partial->Skeleton->Bones.Length;
         var parents = partial->Skeleton->ParentIndices;
         var face = bind.Face;
+        if (bind.TableOf.Length != count || parents.Length < count)
+            return null;   // (the skeleton changed under us: matched again next frame)
+        int ParentOf(int i) => parents[i] is var q && q >= 0 && q < count ? q : -1;
         // what the game posed this frame (before anything of ours)
         var bases = new hkQsTransformf?[count];
         hkQsTransformf? BaseOf(int i) => i < 0 || i >= count ? null : bases[i] ??= this.ReadBase(partial, i);
@@ -115,7 +143,7 @@ public sealed unsafe partial class EyeDriver
             var i = bind.Here[t];
             if (i < 0 || face.Areas[t] == FaceArea.Lids || !face.Neutral.TryGetValue(t, out var n))
                 continue;
-            var parent = parents[i];
+            var parent = ParentOf(i);
             if (BaseOf(i) is not { } mine || (parent >= 0 && BaseOf(parent) is not { }))
                 continue;
             var local = parent >= 0 ? LocalOf(bases[parent]!.Value, mine) : mine;
@@ -139,7 +167,7 @@ public sealed unsafe partial class EyeDriver
         var moved = new Dictionary<int, (hkQsTransformf, hkQsTransformf)>();
         for (var i = 0; i < count; i++)
         {
-            var parent = parents[i];
+            var parent = ParentOf(i);
             var t = bind.TableOf[i];
             var own = t >= 0 && bind.Any[t];
             var under = parent >= 0 && now[parent] != null;
