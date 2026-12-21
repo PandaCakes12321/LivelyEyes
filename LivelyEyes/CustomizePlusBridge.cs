@@ -28,6 +28,13 @@ public sealed class CustomizePlusBridge
 
     private static readonly Edited None = new(new HashSet<string>(), new HashSet<FaceArea>(), false);
 
+    /// <summary>
+    /// A temporary profile - what sync plugins put on other players: C+ says the character has one but won't hand its
+    /// contents out (its IPC skips temporary profiles). What it edits is unknown, so the lids are left to it: a synced
+    /// sleepy or half-closed look stays as made instead of being popped open by the living face's moments.
+    /// </summary>
+    private static readonly Edited Synced = new(new HashSet<string>(), new HashSet<FaceArea> { FaceArea.Lids }, true);
+
     public CustomizePlusBridge()
     {
         this.activeProfile = Plugin.PluginInterface.GetIpcSubscriber<ushort, (int, Guid?)>("CustomizePlus.Profile.GetActiveProfileIdOnCharacter");
@@ -74,9 +81,12 @@ public sealed class CustomizePlusBridge
             if (this.parsed.TryGetValue(guid, out var known))
                 return known;
             var (got, json) = this.profile.InvokeFunc(guid);
-            var e = got == 0 && json != null ? Parse(json) : None;
+            // (an active profile C+ won't give out: a temporary one - a sync plugin's. Its lids left to it)
+            var e = got == 0 && json != null ? Parse(json) : Synced;
             this.parsed[guid] = e;
-            if (e.Bones.Count > 0)
+            if (ReferenceEquals(e, Synced))
+                FileLog.Write($"Customize+ on object {index}: a synced (temporary) profile, contents not readable (code {got}) - the lids left to it");
+            else if (e.Bones.Count > 0)
                 FileLog.Write($"Customize+ on object {index}: face bones it edits - {string.Join(", ", e.Bones)} (those areas left to it)");
             return e;
         }
