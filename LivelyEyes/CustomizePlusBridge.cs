@@ -44,8 +44,12 @@ public sealed class CustomizePlusBridge
     /// <summary>(The render hook) The character's C+ face edits - none known: none. Asked for from now on.</summary>
     public Edited For(ushort objectIndex)
     {
+        var first = !this.wanted.ContainsKey(objectIndex);
         this.wanted[objectIndex] = Environment.TickCount64;
-        return this.edits.TryGetValue(objectIndex, out var e) ? e : None;
+        if (this.edits.TryGetValue(objectIndex, out var e))
+            return e;
+        // (not asked yet: left to C+ as if synced until it's been - no popping the lids open in the first seconds)
+        return first ? Synced : None;
     }
 
     /// <summary>(The framework thread) Asks C+ again now and then, for the characters drawn lately.</summary>

@@ -678,14 +678,30 @@ public sealed unsafe partial class EyeDriver : IDisposable
 
         // The face skeleton(s): turned with the head, then the eyes.
         var eyesDone = false;
+        // (Customize+ edits this character's eyes: its eye look stays as made - the eyes aren't aimed by us)
+        var customEyes = c.RespectCustomizePlus && this.plugin.CustomizePlus.For(((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)address)->ObjectIndex).Eyes;
+        if (customEyes && isMe)
+            this.MeAngles = Vector2.Zero;
         for (var p = 1; p < skeleton->PartialSkeletonCount; p++)
         {
             var partial = skeleton->PartialSkeletons[p].GetHavokPose(0);
             if (partial == null || partial->Skeleton == null || partial->ModelInSync == 0)
                 continue;
             var map = this.Map(partial);
-            if (map.Head < 0 || !map.IsFace)
+            if (!map.IsFace || map.Head < 0)
+            {
+                // (glasses, ears and the like: anything above the neck goes with the head, the same turn)
+                if (turning && !this.Config.WatchEyeBones)
+                {
+                    var loose = new Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)>();
+                    this.TurnAboveNeck(partial, Array.Empty<int>(), loose, neckPivot, qNeck, headPivot, qHead);
+                    foreach (var (index, r) in loose)
+                        this.Write(partial, index, r.Base, r.Now);
+                }
+
                 continue;
+            }
+
             if (this.Config.WatchEyeBones)
             {
                 // (watching what the game does: the face left alone)
@@ -718,8 +734,11 @@ public sealed unsafe partial class EyeDriver : IDisposable
             if (faceMoved != null)
                 foreach (var (index, fm) in faceMoved)
                     results.TryAdd(index, fm);
+            // (what sits above the neck but isn't in the head's own tree - ears, a headpiece - turns with the head too)
+            if (turning)
+                this.TurnAboveNeck(partial, map.HeadTree, results, neckPivot, qNeck, headPivot, qHead);
 
-            if (!eyesDone && map.EyeL >= 0 && map.EyeR >= 0)
+            if (!eyesDone && !customEyes && map.EyeL >= 0 && map.EyeR >= 0)
             {
                 eyesDone = true;
                 var shown = this.AimEyes(partial, map, gaze, dt, watched, offer, results, targetLook,
@@ -805,6 +824,51 @@ public sealed unsafe partial class EyeDriver : IDisposable
         foreach (var index in map.NeckTree)
             this.Write(body, index, bases[index], moved[index]);
         return true;
+    }
+
+    // (skeletons whose above-the-neck bones were already logged once - for the accessory and ear bone names)
+    private readonly HashSet<nint> aboveLogged = new();
+
+    /// <summary>
+    /// Anything above the neck turns with the head: the same turn the head gets, from the same pivots. Bones in skip (the
+    /// head's own tree) are done already. Results: each bone's turn now, and what it was before.
+    /// </summary>
+    private void TurnAboveNeck(hkaPose* pose, int[] skip, Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)> results,
+        Vector3 neckPivot, Quaternion qNeck, Vector3 headPivot, Quaternion qHead)
+    {
+        var count = pose->Skeleton->Bones.Length;
+        var neckY = neckPivot.Y;
+        var logIt = !this.aboveLogged.Contains((nint)pose->Skeleton);
+        var names = logIt ? new List<string>() : null;
+        for (var i = 0; i < count; i++)
+        {
+            if (Array.IndexOf(skip, i) >= 0)
+                continue;
+            hkQsTransformf start, before;
+            if (results.TryGetValue(i, out var r))
+            {
+                start = r.Now;
+                before = r.Base;
+            }
+            else
+            {
+                var b = this.ReadBase(pose, i);
+                if (b == null)
+                    continue;
+                start = before = b.Value;
+            }
+
+            if (start.Translation.Y <= neckY)
+                continue;
+            names?.Add(pose->Skeleton->Bones[i].Name.String ?? string.Empty);
+            results[i] = (before, Rotated(Rotated(start, neckPivot, qNeck), headPivot, qHead));
+        }
+
+        if (logIt)
+        {
+            this.aboveLogged.Add((nint)pose->Skeleton);
+            FileLog.Write($"above the neck (turns with the head): {(names!.Count == 0 ? "none" : string.Join(" ", names))}");
+        }
     }
 
     private Vector2 AimEyes(hkaPose* face, BoneMap map, Gaze gaze, float dt, Vector3? watched, (ulong Id, Vector2 Angles)? offer,
