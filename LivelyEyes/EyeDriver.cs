@@ -823,8 +823,23 @@ public sealed unsafe partial class EyeDriver : IDisposable
             moved[index] = Rotated(moved[index], headPivot, qHead);
         foreach (var index in map.NeckTree)
             this.Write(body, index, bases[index], moved[index]);
+
+        // (the head's parts on the body itself - hair, ears, chin - that aren't under the head bone in the walk: by position)
+        var done = new int[map.NeckTree.Length + map.HeadTree.Length];
+        map.NeckTree.CopyTo(done, 0);
+        map.HeadTree.CopyTo(done, map.NeckTree.Length);
+        var extra = new Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)>();
+        this.TurnAboveNeck(body, done, extra, neckPivot, qNeck, headPivot, qHead, headPartsOnly: true);
+        foreach (var (index, r) in extra)
+            this.Write(body, index, r.Base, r.Now);
         return true;
     }
+
+    /// <summary>The head's own parts by name: hair, ears, the chin.</summary>
+    private static bool HeadPart(string name) =>
+        name.Contains("kami", StringComparison.Ordinal) || name.Contains("mimi", StringComparison.Ordinal)
+        || name.Contains("ear", StringComparison.Ordinal) || name.Contains("ago", StringComparison.Ordinal)
+        || name.Contains("kao", StringComparison.Ordinal) || name.Contains("megane", StringComparison.Ordinal);
 
     // (skeletons whose above-the-neck bones were already logged once - for the accessory and ear bone names)
     private readonly HashSet<nint> aboveLogged = new();
@@ -834,7 +849,7 @@ public sealed unsafe partial class EyeDriver : IDisposable
     /// head's own tree) are done already. Results: each bone's turn now, and what it was before.
     /// </summary>
     private void TurnAboveNeck(hkaPose* pose, int[] skip, Dictionary<int, (hkQsTransformf Base, hkQsTransformf Now)> results,
-        Vector3 neckPivot, Quaternion qNeck, Vector3 headPivot, Quaternion qHead)
+        Vector3 neckPivot, Quaternion qNeck, Vector3 headPivot, Quaternion qHead, bool headPartsOnly = false)
     {
         var count = pose->Skeleton->Bones.Length;
         var neckY = neckPivot.Y;
@@ -843,6 +858,8 @@ public sealed unsafe partial class EyeDriver : IDisposable
         for (var i = 0; i < count; i++)
         {
             if (Array.IndexOf(skip, i) >= 0)
+                continue;
+            if (headPartsOnly && !HeadPart(pose->Skeleton->Bones[i].Name.String ?? string.Empty))
                 continue;
             hkQsTransformf start, before;
             if (results.TryGetValue(i, out var r))
