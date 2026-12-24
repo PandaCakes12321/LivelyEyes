@@ -48,7 +48,10 @@ public sealed class CameraLook
             return;
         }
 
-        var eyes = plugin.Driver.MeAngles * Math.Clamp(c.CameraLookStrength, 0f, 1f);
+        // (your eyes plus your head: the eyes alone only go so far to the side - the head turns the rest to someone)
+        var gaze = plugin.Driver.MyGaze;
+        var look = plugin.Driver.MeAngles + (gaze.HasValue ? gaze.Value.Head : Vector2.Zero);
+        var eyes = look * Math.Clamp(c.CameraLookStrength, 0f, 1f);
         var ease = 1f - MathF.Exp(-MathF.Max(dt, 0f) * 4f);
         smoothed += (eyes - smoothed) * ease;
         var want = new Vector2(smoothed.X * Deg, smoothed.Y * Deg);
