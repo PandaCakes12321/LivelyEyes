@@ -120,6 +120,7 @@ public sealed class Configuration : IPluginConfiguration
     // (first person only: the camera turns toward where your eyes look - off by default)
     public bool CameraLookOn = false;
     public float CameraLookStrength = 0.5f;
+    public bool CameraHideSelf = false;   // (first person: your own character isn't drawn on your screen - client side only)
 
     /// <summary>The style buttons: 0 subtle, 1 natural, 2 lively. Only the movement settings change.</summary>
     public void ApplyStyle(int style)

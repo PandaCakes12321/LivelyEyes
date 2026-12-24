@@ -18,6 +18,29 @@ public sealed class CameraLook
     private Vector2 smoothed;   // (where the eyes' turn is eased to, degrees)
     private Vector2 applied;    // (what has been added to the camera so far, radians)
     private long nextLog;
+    private nint hiddenOwner;   // (the character we've hidden on our own screen - put back when no longer hidden)
+
+    /// <summary>Shows or hides your own character on your screen only.</summary>
+    private void SetSelfVisible(bool visible)
+    {
+        if (visible) {
+            if (hiddenOwner != 0 && SetDrawVisible(hiddenOwner, true)) { }
+            hiddenOwner = 0;
+            return;
+        }
+        if (hiddenOwner != 0) return;
+        var me = Plugin.Objects.LocalPlayer?.Address ?? 0;
+        if (me == 0) return;
+        if (SetDrawVisible(me, false)) hiddenOwner = me;
+    }
+
+    private static unsafe bool SetDrawVisible(nint actor, bool visible)
+    {
+        var draw = ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)actor)->GameObject.DrawObject;
+        if (draw == null || draw->Object.GetObjectType() != FFXIVClientStructs.FFXIV.Client.Graphics.Scene.ObjectType.CharacterBase) return false;
+        ((FFXIVClientStructs.FFXIV.Client.Graphics.Scene.CharacterBase*)draw)->IsVisible = visible;
+        return true;
+    }
 
     /// <summary>True in first person (whether or not the camera follow is on).</summary>
     public bool FirstPerson { get; private set; }
@@ -31,6 +54,7 @@ public sealed class CameraLook
         var cam = manager == null ? null : manager->GetActiveCamera();
         if (cam == null) {
             FirstPerson = false;
+            SetSelfVisible(true);
             if (c.CameraLookOn && Environment.TickCount64 >= nextLog) { nextLog = Environment.TickCount64 + 2000; FileLog.Write("camera: no active camera"); }
             smoothed = Vector2.Zero; applied = Vector2.Zero; return;
         }
@@ -38,6 +62,8 @@ public sealed class CameraLook
         // (first person: the camera in control mode 0 and zoom mode 0 - from the readings in LivelyEyes.log; third person is 1 and 1)
         FirstPerson = (int)cam->ControlMode == 0 && (int)cam->ZoomMode == 0;
         var firstPerson = c.CameraLookOn && FirstPerson;
+        // (optional: your own character is not drawn in first person - client side only, nobody else is affected)
+        SetSelfVisible(!(c.CameraHideSelf && c.CameraLookOn && FirstPerson));
         if (c.CameraLookOn && Environment.TickCount64 >= nextLog) {
             nextLog = Environment.TickCount64 + 2000;
             FileLog.Write($"camera: distance {cam->Distance:0.000} min {cam->MinDistance:0.000} max {cam->MaxDistance:0.000} control {(int)cam->ControlMode} zoom {(int)cam->ZoomMode} dirH {cam->DirH:0.000} dirV {cam->DirV:0.000} first-person {firstPerson} eyes {plugin.Driver.MeAngles.X:0.0},{plugin.Driver.MeAngles.Y:0.0}");

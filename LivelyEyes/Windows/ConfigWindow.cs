@@ -86,6 +86,8 @@ public sealed class ConfigWindow : Window
                 changed |= ImGui.Checkbox("Look back at people who target me", ref this.C.LookBackAtTargeters);
                 changed |= ImGui.Checkbox("Camera follows my eyes (first person only)", ref this.C.CameraLookOn);
                 if (this.C.CameraLookOn)
+                    changed |= ImGui.Checkbox("Hide my own character in first person (only on my screen)", ref this.C.CameraHideSelf);
+                if (this.C.CameraLookOn)
                     changed |= ImGui.SliderFloat("##cameralookstrength", ref this.C.CameraLookStrength, 0f, 1f, "how far %.2f");
                 if (ImGui.IsItemHovered())
                     ImGui.SetTooltip("Someone nearby targets you: your eyes go to them first.\nOnly in the first seconds after they target you - someone who keeps you targeted\nisn't looked at again until they untarget you and target you again.");
