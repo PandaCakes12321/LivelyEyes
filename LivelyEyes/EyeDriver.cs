@@ -649,9 +649,17 @@ public sealed unsafe partial class EyeDriver : IDisposable
         if (gaze.Locked)
             lookSet = false;   // (your target: the game turns your head toward them itself, like vanilla)
         if (c.HeadFollow && lookSet)
+        {
+            // (first person: the head turns up to 60 degrees each side, and the eyes stay near the middle sooner - the head
+            // takes the turn, so whoever you're watching stays in view)
+            var fp = plugin.CameraLook.FirstPerson;
+            var headSide = fp ? 60f : c.HeadMaxSide;
+            var eyesAlone = fp ? 12f : c.EyesAloneSide;
+            var headShare = fp ? 1f : c.HeadShare;
             wantHead = new Vector2(
-                Math.Clamp(Past(lookAt.X, c.EyesAloneSide) * c.HeadShare, -c.HeadMaxSide, c.HeadMaxSide),
-                Math.Clamp(Past(lookAt.Y, c.EyesAloneUpDown) * c.HeadShare, -c.HeadMaxUpDown, c.HeadMaxUpDown));
+                Math.Clamp(Past(lookAt.X, eyesAlone) * headShare, -headSide, headSide),
+                Math.Clamp(Past(lookAt.Y, c.EyesAloneUpDown) * headShare, -c.HeadMaxUpDown, c.HeadMaxUpDown));
+        }
         // (the goal itself eased first - a new person or glance doesn't jump it - then a damped spring: the head
         // speeds up and slows down gently, never a sudden start or stop)
         head.Want += (wantHead - head.Want) * (1f - MathF.Exp(-dt * 3f * c.HeadSpeed));
