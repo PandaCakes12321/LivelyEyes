@@ -34,7 +34,7 @@ public sealed class CameraLook
         var firstPerson = c.CameraLookOn && cam->Distance <= FirstPersonDistance;
         if (c.CameraLookOn && Environment.TickCount64 >= nextLog) {
             nextLog = Environment.TickCount64 + 2000;
-            FileLog.Write($"camera: distance {cam->Distance:0.000} dirH {cam->DirH:0.000} dirV {cam->DirV:0.000} first-person {firstPerson} eyes {plugin.Driver.MeAngles.X:0.0},{plugin.Driver.MeAngles.Y:0.0} strength {c.CameraLookStrength:0.00}");
+            FileLog.Write($"camera: distance {cam->Distance:0.000} min {cam->MinDistance:0.000} max {cam->MaxDistance:0.000} control {(int)cam->ControlMode} zoom {(int)cam->ZoomMode} dirH {cam->DirH:0.000} dirV {cam->DirV:0.000} first-person {firstPerson} eyes {plugin.Driver.MeAngles.X:0.0},{plugin.Driver.MeAngles.Y:0.0}");
         }
         if (!firstPerson) {
             // (not in first person, or off: give back what was added, so the view is as the game left it)
