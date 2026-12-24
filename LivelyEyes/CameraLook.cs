@@ -17,6 +17,7 @@ public sealed class CameraLook
     private readonly Plugin plugin;
     private Vector2 smoothed;   // (where the eyes' turn is eased to, degrees)
     private Vector2 applied;    // (what has been added to the camera so far, radians)
+    private long nextLog;
 
     public CameraLook(Plugin plugin) => this.plugin = plugin;
 
@@ -25,9 +26,16 @@ public sealed class CameraLook
         var c = plugin.Configuration;
         var manager = CameraManager.Instance();
         var cam = manager == null ? null : manager->GetActiveCamera();
-        if (cam == null) { smoothed = Vector2.Zero; applied = Vector2.Zero; return; }
+        if (cam == null) {
+            if (c.CameraLookOn && Environment.TickCount64 >= nextLog) { nextLog = Environment.TickCount64 + 2000; FileLog.Write("camera: no active camera"); }
+            smoothed = Vector2.Zero; applied = Vector2.Zero; return;
+        }
 
         var firstPerson = c.CameraLookOn && cam->Distance <= FirstPersonDistance;
+        if (c.CameraLookOn && Environment.TickCount64 >= nextLog) {
+            nextLog = Environment.TickCount64 + 2000;
+            FileLog.Write($"camera: distance {cam->Distance:0.000} dirH {cam->DirH:0.000} dirV {cam->DirV:0.000} first-person {firstPerson} eyes {plugin.Driver.MeAngles.X:0.0},{plugin.Driver.MeAngles.Y:0.0} strength {c.CameraLookStrength:0.00}");
+        }
         if (!firstPerson) {
             // (not in first person, or off: give back what was added, so the view is as the game left it)
             if (applied != Vector2.Zero) {
