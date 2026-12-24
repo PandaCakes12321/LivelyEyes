@@ -48,14 +48,14 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Only notice people in front, within this angle each side of where the body faces (degrees).</summary>
     public float TrackField = 80f;
     /// <summary>Only notice people moving at least this fast (yalms per second). 0 = also people standing still.</summary>
-    public float TrackMinSpeed = 0f;
+    public float TrackMinSpeed = 1.5f;
     /// <summary>Chance of noticing someone who qualifies (0-1).</summary>
     public float TrackChance = 0.7f;
     /// <summary>Watch someone this long (seconds), picked at random between the two.</summary>
     public float TrackHoldMin = 2f;
     public float TrackHoldMax = 4f;
     /// <summary>Don't notice the same person again for this long (seconds).</summary>
-    public float TrackCooldown = 10f;
+    public float TrackCooldown = 60f;
     /// <summary>After watching someone, look elsewhere at least this long before the next person (seconds), picked at random up to twice it.</summary>
     public float TrackRest = 2f;
 
@@ -128,7 +128,7 @@ public sealed class Configuration : IPluginConfiguration
         this.Track = true;
         this.HeadFollow = true;
         this.PreferMoving = true;
-        this.TrackMinSpeed = 0f;
+        this.TrackMinSpeed = 1.5f;
         this.TrackField = 80f;
         this.EyesAloneSide = 15f;
         this.EyesAloneUpDown = 8f;
@@ -137,21 +137,21 @@ public sealed class Configuration : IPluginConfiguration
             case 0: // subtle: small, slow, calm
                 this.Amount = 0.8f; this.Busyness = 0.7f; this.GlanceChance = 0.08f; this.MaxSide = 20f; this.MaxUpDown = 10f;
                 this.Smoothness = 0.75f; this.TrackRange = 10f; this.TrackChance = 0.7f;
-                this.TrackHoldMin = 2f; this.TrackHoldMax = 4f; this.TrackCooldown = 10f; this.TrackRest = 2f;
+                this.TrackHoldMin = 2f; this.TrackHoldMax = 4f; this.TrackCooldown = 60f; this.TrackRest = 2f;
                 this.HeadShare = 0.5f; this.HeadMaxSide = 15f; this.HeadMaxUpDown = 6f; this.HeadSpeed = 0.7f; this.HeadWithGlances = false;
                 this.FaceAmount = 0.35f;
                 break;
             case 1: // natural
                 this.Amount = 1f; this.Busyness = 1f; this.GlanceChance = 0.12f; this.MaxSide = 24f; this.MaxUpDown = 12f;
                 this.Smoothness = 0.55f; this.TrackRange = 12f; this.TrackChance = 0.85f;
-                this.TrackHoldMin = 1.5f; this.TrackHoldMax = 3.5f; this.TrackCooldown = 7f; this.TrackRest = 1.2f;
+                this.TrackHoldMin = 1.5f; this.TrackHoldMax = 3.5f; this.TrackCooldown = 60f; this.TrackRest = 1.2f;
                 this.HeadShare = 0.65f; this.HeadMaxSide = 20f; this.HeadMaxUpDown = 8f; this.HeadSpeed = 0.9f; this.HeadWithGlances = true;
                 this.FaceAmount = 0.55f;
                 break;
             default: // lively: curious, looks around a lot
                 this.Amount = 1.25f; this.Busyness = 1.4f; this.GlanceChance = 0.25f; this.MaxSide = 30f; this.MaxUpDown = 15f;
                 this.Smoothness = 0.35f; this.TrackRange = 16f; this.TrackChance = 0.95f;
-                this.TrackHoldMin = 1f; this.TrackHoldMax = 3f; this.TrackCooldown = 5f; this.TrackRest = 0.6f;
+                this.TrackHoldMin = 1f; this.TrackHoldMax = 3f; this.TrackCooldown = 45f; this.TrackRest = 0.6f;
                 this.HeadShare = 0.8f; this.HeadMaxSide = 26f; this.HeadMaxUpDown = 10f; this.HeadSpeed = 1.2f; this.HeadWithGlances = true;
                 this.FaceAmount = 0.8f;
                 break;
