@@ -31,6 +31,7 @@ public sealed class Plugin : IDalamudPlugin
         FaceTable.LoadInBackground();
 
         this.Driver = new EyeDriver(this);
+        this.CameraLook = new CameraLook(this);
         this.ConfigWindow = new ConfigWindow(this);
         this.windowSystem.AddWindow(this.ConfigWindow);
 
@@ -56,6 +57,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnFrameworkUpdate(IFramework framework)
     {
+        this.CameraLook.Update(1f / 60f);
         if (this.Configuration.Enabled && this.Configuration.RespectCustomizePlus)
             this.CustomizePlus.Update();
         if (!this.Configuration.Enabled || !this.Configuration.SendToSlappy)
@@ -86,6 +88,7 @@ public sealed class Plugin : IDalamudPlugin
     public Configuration Configuration { get; }
 
     public EyeDriver Driver { get; }
+    public CameraLook CameraLook { get; }
 
     /// <summary>What Customize+ edits on each face (its areas left to it).</summary>
     public CustomizePlusBridge CustomizePlus { get; } = new();

@@ -117,6 +117,9 @@ public sealed class Configuration : IPluginConfiguration
     public bool FaceOneSided;
     /// <summary>Face areas Customize+ edits on a character are never moved (its look stays as made).</summary>
     public bool RespectCustomizePlus = true;
+    // (first person only: the camera turns toward where your eyes look - off by default)
+    public bool CameraLookOn = false;
+    public float CameraLookStrength = 0.5f;
 
     /// <summary>The style buttons: 0 subtle, 1 natural, 2 lively. Only the movement settings change.</summary>
     public void ApplyStyle(int style)
