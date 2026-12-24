@@ -106,7 +106,7 @@ public sealed class Gaze
             }
             else
             {
-                this.cooldowns[o.Id] = c.TrackCooldown; // ignored them this time
+                this.cooldowns[o.Id] = MathF.Max(c.TrackCooldown, 45f); // ignored them this time
             }
         }
 
@@ -197,7 +197,7 @@ public sealed class Gaze
     private void StopWatching(Configuration c)
     {
         if (this.watching != 0)
-            this.cooldowns[this.watching] = c.TrackCooldown;
+            this.cooldowns[this.watching] = MathF.Max(c.TrackCooldown, 45f);
         this.watching = 0;
         this.reactLeft = 0f;
         this.restLeft = c.TrackRest * (1f + (float)this.rng.NextDouble());

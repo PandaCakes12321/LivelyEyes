@@ -597,7 +597,8 @@ public sealed unsafe partial class EyeDriver : IDisposable
                     if (p.Address == address)
                         continue;
                     seen++;
-                    if (gaze.IsOnCooldown(p.Id)) { cool++; continue; }
+                    // (someone looked at recently stays out of view for at least 45 s - unless they're moving now)
+                    if (gaze.IsOnCooldown(p.Id) && !(p.Speed >= c.TrackMinSpeed && p.Speed > 0.8f)) { cool++; continue; }
                     if (p.Speed < c.TrackMinSpeed && !p.TargetsMe) { slowOnes++; continue; }
                     var distance = Flat(p.Position - rootAt);
                     if (distance > (p.TargetsMe ? MathF.Max(c.TrackRange * 2f, 15f) : c.TrackRange) || distance < 0.3f) { far++; continue; }
