@@ -219,7 +219,7 @@ public sealed class ConfigWindow : Window
         if (changed)
         {
             this.C.Clamp();
-            this.C.Save();
+            this.C.SaveSoon();
         }
     }
 

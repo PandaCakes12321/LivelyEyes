@@ -202,7 +202,24 @@ public sealed class Configuration : IPluginConfiguration
         this.FaceNose = Math.Clamp(this.FaceNose, 0f, 1f);
     }
 
-    public void Save() => Plugin.PluginInterface.SavePluginConfig(this);
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromSeconds(1);
+    private DateTime? saveAt;
+
+    public void Save()
+    {
+        this.saveAt = null;
+        Plugin.PluginInterface.SavePluginConfig(this);
+    }
+
+    /// <summary>Saved once it has been left alone for a second: a slider being dragged changes every frame, and saving waits for the disk.</summary>
+    public void SaveSoon() => this.saveAt = DateTime.UtcNow + SaveDelay;
+
+    /// <summary>Writes what <see cref="SaveSoon"/> asked for, when it is due or <paramref name="now"/>.</summary>
+    public void SaveIfDue(bool now = false)
+    {
+        if (this.saveAt is { } at && (now || DateTime.UtcNow >= at))
+            this.Save();
+    }
 
     /// <summary>Four saved setups, named (null: empty).</summary>
     public PresetSlot?[] Slots = new PresetSlot?[4];

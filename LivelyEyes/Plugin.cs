@@ -57,6 +57,7 @@ public sealed class Plugin : IDalamudPlugin
 
     private void OnFrameworkUpdate(IFramework framework)
     {
+        this.Configuration.SaveIfDue();
         this.CameraLook.Update(1f / 60f);
         if (this.Configuration.Enabled && this.Configuration.RespectCustomizePlus)
             this.CustomizePlus.Update();
@@ -104,6 +105,7 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.RemoveHandler(CommandName);
         this.windowSystem.RemoveAllWindows();
         this.Driver.Dispose();
+        this.Configuration.SaveIfDue(now: true);
     }
 
     public void SetEnabled(bool on)
